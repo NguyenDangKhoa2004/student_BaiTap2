@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản Lý Sinh Viên - CRUD RESTful API</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f9f9f9;
+      }
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+      .group-info {
+        background-color: #e9ecef;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+      }
+      .form-group {
+        margin-bottom: 15px;
+      }
+      .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+      }
+      .form-group input {
+        width: 100%;
+        padding: 8px;
+        box-sizing: border-box;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      button {
+        padding: 10px 15px;
+        background-color: #28a745;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:hover {
+        background-color: #218838;
+      }
+      .btn-edit {
+        background-color: #ffc107;
+        color: #000;
+      }
+      .btn-delete {
+        background-color: #dc3545;
+        color: white;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        text-align: left;
+      }
+      th {
+        background-color: #007bff;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="group-info">
+        <h2>Thông Tin Nhóm Sinh Viên Thực Hiện</h2>
+        <ul>
+          <li>NHÓM 7</li>
+        </ul>
+      </div>
+
+      <h2>Quản Lý Sinh Viên</h2>
+
+      <form id="studentForm">
+        <input type="hidden" id="studentId" />
+        <div class="form-group">
+          <label for="name">Họ và Tên:</label>
+          <input type="text" id="name" required />
+        </div>
+        <div class="form-group">
+          <label for="className">Lớp:</label>
+          <input type="text" id="className" required />
+        </div>
+        <div class="form-group">
+          <label for="email">Email:</label>
+          <input type="email" id="email" required />
+        </div>
+        <div class="form-group">
+          <label for="mark">Điểm:</label>
+          <input type="number" id="mark" step="0.1" required />
+        </div>
+        <button type="submit" id="saveBtn">Thêm Sinh Viên</button>
+        <button
+          type="button"
+          id="cancelBtn"
+          style="display: none; background-color: #6c757d"
+        >
+          Hủy
+        </button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Họ Tên</th>
+            <th>Lớp</th>
+            <th>Email</th>
+            <th>Điểm</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody id="studentTableBody"></tbody>
+      </table>
+    </div>
+
+    <script>
+      // THAY THẾ LINK NÀY BẰNG LINK MOCKAPI CỦA BẠN
+      const API_URL = "https://69f85df5dd0c226688ee8369.mockapi.io/student";
+
+      const form = document.getElementById("studentForm");
+      const tableBody = document.getElementById("studentTableBody");
+      const saveBtn = document.getElementById("saveBtn");
+      const cancelBtn = document.getElementById("cancelBtn");
+
+      // GET: Lấy danh sách sinh viên
+      async function fetchStudents() {
+        try {
+          const response = await fetch(API_URL);
+          const data = await response.json();
+          renderTable(data);
+        } catch (error) {
+          console.error("Lỗi khi tải dữ liệu:", error);
+        }
+      }
+
+      // Render dữ liệu ra bảng
+      function renderTable(students) {
+        tableBody.innerHTML = "";
+        students.forEach((student) => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+                <td>${student.id}</td>
+                <td>${student.name}</td>
+                <td>${student.class_name}</td>
+                <td>${student.email}</td>
+                <td>${student.mark}</td>
+                <td>
+                    <button class="btn-edit" onclick="editStudent('${student.id}')">Sửa</button>
+                    <button class="btn-delete" onclick="deleteStudent('${student.id}')">Xóa</button>
+                </td>
+            `;
+          tableBody.appendChild(row);
+        });
+      }
+
+      // Xử lý Form Submit (POST hoặc PUT)
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("studentId").value;
+        const studentData = {
+          name: document.getElementById("name").value,
+          class_name: document.getElementById("className").value,
+          email: document.getElementById("email").value,
+          mark: parseFloat(document.getElementById("mark").value),
+        };
+
+        if (id) {
+          // Cập nhật (PUT)
+          await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(studentData),
+          });
+        } else {
+          // Thêm mới (POST)
+          await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(studentData),
+          });
+        }
+
+        resetForm();
+        fetchStudents();
+      });
+
+      // Lấy thông tin 1 sinh viên đưa lên form để sửa
+      async function editStudent(id) {
+        try {
+          const response = await fetch(`${API_URL}/${id}`);
+          const student = await response.json();
+
+          document.getElementById("studentId").value = student.id;
+          document.getElementById("name").value = student.name;
+          document.getElementById("className").value = student.class_name;
+          document.getElementById("email").value = student.email;
+          document.getElementById("mark").value = student.mark;
+
+          saveBtn.textContent = "Cập nhật Sinh Viên";
+          cancelBtn.style.display = "inline-block";
+        } catch (error) {
+          console.error("Lỗi khi tải thông tin sinh viên:", error);
+        }
+      }
+
+      // DELETE: Xóa sinh viên
+      async function deleteStudent(id) {
+        if (confirm("Bạn có chắc chắn muốn xóa sinh viên này không?")) {
+          try {
+            await fetch(`${API_URL}/${id}`, {
+              method: "DELETE",
+            });
+            fetchStudents();
+          } catch (error) {
+            console.error("Lỗi khi xóa:", error);
+          }
+        }
+      }
+
+      // Hủy thao tác sửa
+      cancelBtn.addEventListener("click", resetForm);
+
+      function resetForm() {
+        form.reset();
+        document.getElementById("studentId").value = "";
+        saveBtn.textContent = "Thêm Sinh Viên";
+        cancelBtn.style.display = "none";
+      }
+
+      // Khởi chạy khi load trang
+      fetchStudents();
+    </script>
+  </body>
+</html>
